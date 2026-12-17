@@ -24,6 +24,8 @@
 	<string>public.app-category.weather</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>System Events is used to switch dark mode to match the weather and time of day.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>Your location is used to fetch the local weather that your desktop reflects.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

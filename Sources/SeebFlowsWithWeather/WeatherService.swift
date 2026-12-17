@@ -34,6 +34,9 @@ struct WeatherService {
             URLQueryItem(name: "latitude", value: String(latitude)),
             URLQueryItem(name: "longitude", value: String(longitude)),
             URLQueryItem(name: "current", value: "temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day"),
+            URLQueryItem(name: "daily", value: "sunrise,sunset"),
+            URLQueryItem(name: "timezone", value: "auto"),
+            URLQueryItem(name: "forecast_days", value: "1"),
         ]
 
         struct Response: Decodable {
@@ -44,17 +47,34 @@ struct WeatherService {
                 let wind_direction_10m: Double
                 let is_day: Int
             }
+            struct Daily: Decodable {
+                let sunrise: [String]
+                let sunset: [String]
+            }
             let current: Current
+            let daily: Daily?
+            let utc_offset_seconds: Int?
         }
 
         let response: Response = try await get(components.url!)
         let c = response.current
+
+        // Daily times are local to the location ("2026-12-17T06:47") — parse with its offset.
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm"
+        formatter.timeZone = TimeZone(secondsFromGMT: response.utc_offset_seconds ?? 0)
+        let sunrise = response.daily?.sunrise.first.flatMap(formatter.date(from:))
+        let sunset = response.daily?.sunset.first.flatMap(formatter.date(from:))
+
         return WeatherSnapshot(
             condition: .fromWMO(c.weather_code),
             temperature: c.temperature_2m,
             windSpeed: c.wind_speed_10m,
             windDirection: c.wind_direction_10m,
-            isDay: c.is_day == 1
+            isDay: c.is_day == 1,
+            sunrise: sunrise,
+            sunset: sunset
         )
     }
 

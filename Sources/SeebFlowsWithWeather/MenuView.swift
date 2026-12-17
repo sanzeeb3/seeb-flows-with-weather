@@ -25,6 +25,33 @@ struct MenuView: View {
                 }
             }
 
+            Picker("Time of day", selection: $state.phaseOverride) {
+                Text("Live (\(state.livePhase.label.lowercased()))").tag(DayPhase?.none)
+                Divider()
+                ForEach(DayPhase.allCases) { phase in
+                    Text(phase.label).tag(DayPhase?.some(phase))
+                }
+            }
+
+            Divider()
+
+            sectionTitle("Theme")
+            Toggle("Weather wallpaper", isOn: $state.themeWallpaper)
+            Toggle("Dark mode at night and in storms", isOn: $state.themeDarkMode)
+            Toggle("Accent colour (experimental)", isOn: $state.themeAccent)
+            if let notice = state.themeNotice {
+                Text(notice)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text("Your original look comes back when you turn these off or quit.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+            Divider()
+
+            sectionTitle("Effects")
             Toggle("Ambient sound", isOn: $state.soundEnabled)
             HStack {
                 Image(systemName: "speaker.fill").foregroundStyle(.secondary)
@@ -44,7 +71,7 @@ struct MenuView: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("City").font(.caption).foregroundStyle(.secondary)
+                sectionTitle("City")
                 HStack {
                     TextField("Leave blank to use your location", text: $cityDraft)
                         .textFieldStyle(.roundedBorder)
@@ -71,6 +98,12 @@ struct MenuView: View {
         .onAppear { cityDraft = state.manualCity }
     }
 
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title.uppercased())
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+    }
+
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
             Image(systemName: state.effectiveCondition.symbol(isDay: state.isDay))
@@ -89,8 +122,9 @@ struct MenuView: View {
     }
 
     private var subtitle: String {
-        if state.override != nil, let live = state.snapshot?.condition {
-            return "Preview — live weather is \(live.label.lowercased())"
+        if state.override != nil || state.phaseOverride != nil {
+            let live = state.snapshot?.condition.label.lowercased() ?? "unknown"
+            return "Preview — live is \(live), \(state.livePhase.label.lowercased())"
         }
         var parts: [String] = []
         if !state.locationName.isEmpty { parts.append(state.locationName) }

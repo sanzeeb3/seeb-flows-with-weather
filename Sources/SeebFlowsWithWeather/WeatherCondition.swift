@@ -64,4 +64,6 @@ struct WeatherSnapshot: Equatable {
     var windSpeed: Double        // km/h
     var windDirection: Double    // degrees, direction the wind comes FROM
     var isDay: Bool
+    var sunrise: Date?
+    var sunset: Date?
 }

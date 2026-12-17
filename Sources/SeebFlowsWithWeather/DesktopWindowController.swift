@@ -6,6 +6,7 @@ import SpriteKit
 @MainActor
 final class DesktopWindowController {
     var onLightning: (() -> Void)?
+    var onScreensChanged: (() -> Void)?
 
     private var windows: [CGDirectDisplayID: DesktopWindow] = [:]
     private var parameters = SceneParameters()
@@ -16,7 +17,10 @@ final class DesktopWindowController {
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { _ in
-            Task { @MainActor [weak self] in self?.rebuild() }
+            Task { @MainActor [weak self] in
+                self?.rebuild()
+                self?.onScreensChanged?()
+            }
         }
         rebuild()
     }
@@ -127,7 +131,7 @@ final class DesktopWindow: NSWindow {
     }
 }
 
-private extension NSScreen {
+extension NSScreen {
     var displayID: CGDirectDisplayID? {
         (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }

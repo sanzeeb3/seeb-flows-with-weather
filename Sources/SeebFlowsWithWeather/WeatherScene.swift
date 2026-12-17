@@ -4,8 +4,10 @@ struct SceneParameters: Equatable {
     var condition: WeatherCondition = .clear
     var windSpeed: Double = 5        // km/h
     var windDirection: Double = 270  // degrees, wind comes FROM
-    var isDay = true
+    var phase: DayPhase = .day
     var temperature: Double = 15
+
+    var isDay: Bool { phase.isDaylight }
 
     /// Horizontal drift in -1...1: positive means blowing toward screen-right (east).
     var windDrift: Double {
@@ -89,12 +91,16 @@ final class WeatherScene: SKScene {
         let duration = animated ? 3.0 : 0
         let c = params.condition
 
-        let (color, alpha) = tintFor(c, isDay: params.isDay)
+        let (color, alpha) = tintFor(c, phase: params.phase)
         tint.color = color
         tint.run(.fadeAlpha(to: alpha, duration: duration))
 
-        let glow: CGFloat = !params.isDay ? 0 : (c == .clear ? 0.3 : c == .partlyCloudy ? 0.15 : 0)
+        var glow: CGFloat = !params.isDay ? 0 : (c == .clear ? 0.3 : c == .partlyCloudy ? 0.15 : 0)
+        if params.phase == .golden { glow *= 1.6 }
         sunGlow.run(.fadeAlpha(to: glow, duration: duration))
+        sunGlow.run(.move(to: CGPoint(x: size.width * 0.85,
+                                      y: size.height * (params.phase == .golden ? 0.45 : 0.95)),
+                          duration: duration))
 
         let stars: CGFloat = params.isDay ? 0 : (c == .clear ? 1 : c == .partlyCloudy ? 0.5 : 0)
         starLayer.run(.fadeAlpha(to: stars, duration: duration))
@@ -110,7 +116,7 @@ final class WeatherScene: SKScene {
         configureSnow(animated: animated)
     }
 
-    private func tintFor(_ c: WeatherCondition, isDay: Bool) -> (NSColor, CGFloat) {
+    private func tintFor(_ c: WeatherCondition, phase: DayPhase) -> (NSColor, CGFloat) {
         var rgb: (CGFloat, CGFloat, CGFloat)
         var alpha: CGFloat
         switch c {
@@ -124,10 +130,18 @@ final class WeatherScene: SKScene {
         case .snow: rgb = (0.80, 0.85, 0.92); alpha = 0.18
         case .thunderstorm: rgb = (0.06, 0.06, 0.10); alpha = 0.50
         }
-        if !isDay {
+        switch phase {
+        case .golden:
+            // Warm wash, strongest when the sky is open.
+            let warmth: CGFloat = (c == .clear || c == .partlyCloudy) ? 0.7 : 0.35
+            rgb = (rgb.0 + (1.0 - rgb.0) * warmth, rgb.1 + (0.55 - rgb.1) * warmth, rgb.2 + (0.25 - rgb.2) * warmth)
+            alpha = max(alpha, 0.12)
+        case .night:
             // Pull toward deep navy and darken.
             rgb = (rgb.0 * 0.4 + 0.01, rgb.1 * 0.4 + 0.02, rgb.2 * 0.4 + 0.08)
             alpha = min(alpha + 0.25, 0.65)
+        case .day:
+            break
         }
         return (NSColor(red: rgb.0, green: rgb.1, blue: rgb.2, alpha: 1), alpha)
     }
